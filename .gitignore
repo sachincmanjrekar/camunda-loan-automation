@@ -1,0 +1,7 @@
+camunda-run/
+camunda-modeler/
+venv/
+__pycache__/
+*.pyc
+*.log
+*.zip

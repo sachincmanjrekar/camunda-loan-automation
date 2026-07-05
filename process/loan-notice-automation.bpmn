@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:omgdc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:omgdi="http://www.omg.org/spec/DD/20100524/DI"
+                  xmlns:camunda="http://camunda.org/schema/1.0/bpmn"
+                  id="Definitions_LoanNotice"
+                  targetNamespace="http://camunda.org/schema/1.0/bpmn">
+
+  <bpmn:process id="loan-notice-automation" name="Loan Notice Automation" isExecutable="true" camunda:historyTimeToLive="180">
+
+    <bpmn:startEvent id="StartEvent_LoanCheck" name="Loan Repayment Check Triggered">
+      <bpmn:outgoing>Flow_ToCheckDpd</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <bpmn:serviceTask id="Task_CheckDpd" name="Check DPD Status"
+                       camunda:type="external" camunda:topic="check-dpd">
+      <bpmn:incoming>Flow_ToCheckDpd</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToGateway</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:exclusiveGateway id="Gateway_DpdThreshold" name="DPD &gt; Threshold?">
+      <bpmn:incoming>Flow_ToGateway</bpmn:incoming>
+      <bpmn:outgoing>Flow_HighDpd</bpmn:outgoing>
+      <bpmn:outgoing>Flow_LowDpd</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:serviceTask id="Task_SendNotice" name="Send Notice (SMS/Email/WhatsApp)"
+                       camunda:type="external" camunda:topic="send-notice">
+      <bpmn:incoming>Flow_HighDpd</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToNoticeSent</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:endEvent id="EndEvent_NoticeSent" name="Notice Sent">
+      <bpmn:incoming>Flow_ToNoticeSent</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:endEvent id="EndEvent_NoActionNeeded" name="No Action Needed">
+      <bpmn:incoming>Flow_LowDpd</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:sequenceFlow id="Flow_ToCheckDpd" sourceRef="StartEvent_LoanCheck" targetRef="Task_CheckDpd" />
+    <bpmn:sequenceFlow id="Flow_ToGateway" sourceRef="Task_CheckDpd" targetRef="Gateway_DpdThreshold" />
+    <bpmn:sequenceFlow id="Flow_HighDpd" name="Yes" sourceRef="Gateway_DpdThreshold" targetRef="Task_SendNotice">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">${dpd &gt;= dpdThreshold}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_LowDpd" name="No" sourceRef="Gateway_DpdThreshold" targetRef="EndEvent_NoActionNeeded">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">${dpd &lt; dpdThreshold}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_ToNoticeSent" sourceRef="Task_SendNotice" targetRef="EndEvent_NoticeSent" />
+
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="loan-notice-automation">
+      <bpmndi:BPMNShape id="StartEvent_LoanCheck_di" bpmnElement="StartEvent_LoanCheck">
+        <omgdc:Bounds x="152" y="102" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_CheckDpd_di" bpmnElement="Task_CheckDpd">
+        <omgdc:Bounds x="240" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_DpdThreshold_di" bpmnElement="Gateway_DpdThreshold" isMarkerVisible="true">
+        <omgdc:Bounds x="395" y="95" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_SendNotice_di" bpmnElement="Task_SendNotice">
+        <omgdc:Bounds x="500" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_NoticeSent_di" bpmnElement="EndEvent_NoticeSent">
+        <omgdc:Bounds x="652" y="102" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_NoActionNeeded_di" bpmnElement="EndEvent_NoActionNeeded">
+        <omgdc:Bounds x="412" y="220" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_ToCheckDpd_di" bpmnElement="Flow_ToCheckDpd">
+        <omgdi:waypoint x="188" y="120" />
+        <omgdi:waypoint x="240" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToGateway_di" bpmnElement="Flow_ToGateway">
+        <omgdi:waypoint x="340" y="120" />
+        <omgdi:waypoint x="395" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_HighDpd_di" bpmnElement="Flow_HighDpd">
+        <omgdi:waypoint x="445" y="120" />
+        <omgdi:waypoint x="500" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_LowDpd_di" bpmnElement="Flow_LowDpd">
+        <omgdi:waypoint x="420" y="145" />
+        <omgdi:waypoint x="420" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToNoticeSent_di" bpmnElement="Flow_ToNoticeSent">
+        <omgdi:waypoint x="600" y="120" />
+        <omgdi:waypoint x="652" y="120" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
